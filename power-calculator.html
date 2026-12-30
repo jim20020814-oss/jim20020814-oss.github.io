@@ -1,0 +1,1592 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="단상 및 평형 삼상 교류 회로의 유효전력·무효전력·피상전력·위상각을 계산하고 풀이 과정과 전력 삼각형을 보여 주는 학습용 계산기">
+<meta name="theme-color" content="#10275a">
+<title>전기공학 전력 계산기 (학습용)</title>
+<!-- 파비콘: 외부 파일 없이 data URI로 내장 -->
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2310275a'/%3E%3Cpath d='M36 8 16 36h14l-4 20 22-30H34z' fill='%2338bdf8'/%3E%3C/svg%3E">
+<style>
+/* ===== 색상·공통 변수 (남색 / 흰색 / 하늘색) ===== */
+:root {
+  color-scheme: light;
+  --navy-900: #0a1a3f;
+  --navy-800: #10275a;
+  --navy-700: #1b3a7a;
+  --blue-600: #2563eb;
+  --sky-500: #0ea5e9;
+  --sky-400: #38bdf8;
+  --sky-200: #bae6fd;
+  --sky-100: #e0f2fe;
+  --sky-50: #f0f9ff;
+  --bg: #f2f6fb;
+  --card: #ffffff;
+  --line: #d5e0ee;
+  --text: #0f1f3d;
+  --muted: #586a86;
+  --error: #c62828;
+  --ok: #0f766e;
+  --radius: 14px;
+  --shadow: 0 1px 2px rgba(16, 39, 90, .06), 0 8px 24px rgba(16, 39, 90, .07);
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif;
+  font-size: 16px;
+  line-height: 1.55;
+  -webkit-text-size-adjust: 100%;
+  word-break: keep-all;       /* 한글을 단어 단위로 줄바꿈 */
+  overflow-wrap: break-word;
+}
+
+.wrap { max-width: 1200px; margin: 0 auto; padding: 0 16px; }
+
+/* ===== 상단 헤더 ===== */
+.app-header {
+  background: linear-gradient(120deg, var(--navy-900), var(--navy-700));
+  color: #fff;
+  border-bottom: 3px solid var(--sky-400);
+}
+.header-inner {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 12px; padding-top: 18px; padding-bottom: 18px; flex-wrap: wrap;
+}
+.brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.brand-mark {
+  flex: none; width: 44px; height: 44px; border-radius: 12px;
+  background: rgba(56, 189, 248, .16); border: 1px solid rgba(56, 189, 248, .45);
+  display: grid; place-items: center;
+}
+.brand h1 { margin: 0; font-size: clamp(1.15rem, 2.6vw, 1.5rem); letter-spacing: -.01em; }
+.brand p { margin: 2px 0 0; font-size: .875rem; color: var(--sky-200); }
+.badge {
+  flex: none; font-size: .8125rem; font-weight: 700; color: var(--navy-900);
+  background: var(--sky-400); border-radius: 999px; padding: 5px 12px;
+}
+
+/* ===== 본문 레이아웃: 모바일 1열 → PC 2열 ===== */
+.layout { display: grid; gap: 18px; padding-top: 20px; padding-bottom: 28px; }
+@media (min-width: 960px) {
+  .layout { grid-template-columns: 360px minmax(0, 1fr); align-items: start; }
+  .panel-input { position: sticky; top: 16px; }
+  .panel-test { grid-column: 1 / -1; }
+}
+
+.panel {
+  background: var(--card); border: 1px solid var(--line);
+  border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden;
+}
+.panel-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 12px 18px; font-weight: 700;
+}
+.panel-head h2 { margin: 0; font-size: 1.0625rem; }
+.panel-head .tag { font-size: .75rem; font-weight: 700; letter-spacing: .06em; opacity: .85; }
+/* 입력 영역은 남색, 결과 영역은 하늘색 머리띠로 구분 */
+.panel-input .panel-head { background: var(--navy-800); color: #fff; }
+.panel-result .panel-head { background: var(--sky-100); color: var(--navy-800); border-bottom: 1px solid var(--sky-200); }
+.panel-test .panel-head { background: #fff; color: var(--navy-800); border-bottom: 1px solid var(--line); }
+.panel-body { padding: 18px; }
+
+/* ===== 입력 폼 ===== */
+fieldset { border: 0; margin: 0 0 16px; padding: 0; min-width: 0; }
+legend, .label { display: block; padding: 0; margin-bottom: 6px; font-size: .875rem; font-weight: 700; color: var(--navy-800); }
+.hint { font-weight: 500; color: var(--muted); }
+
+.segmented {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px;
+  background: var(--sky-50); border: 1px solid var(--line); border-radius: 10px;
+}
+.segmented input { position: absolute; opacity: 0; pointer-events: none; }
+.segmented label {
+  text-align: center; padding: 10px 8px; border-radius: 7px; cursor: pointer;
+  font-weight: 700; color: var(--muted); user-select: none; transition: background .15s, color .15s;
+}
+.segmented input:checked + label { background: var(--navy-800); color: #fff; }
+.segmented input:focus-visible + label { outline: 2px solid var(--sky-500); outline-offset: 2px; }
+
+.field { margin-bottom: 16px; }
+.input-wrap {
+  display: flex; align-items: stretch; border: 1px solid var(--line);
+  border-radius: 10px; background: #fff; overflow: hidden; transition: border-color .15s, box-shadow .15s;
+}
+.input-wrap:focus-within { border-color: var(--sky-500); box-shadow: 0 0 0 3px rgba(14, 165, 233, .2); }
+.input-wrap input {
+  flex: 1; min-width: 0; border: 0; outline: 0; background: transparent;
+  padding: 11px 12px; font: inherit; font-size: 1rem; color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.input-wrap .unit {
+  flex: none; display: grid; place-items: center; min-width: 46px; padding: 0 10px;
+  background: var(--sky-50); border-left: 1px solid var(--line);
+  color: var(--navy-700); font-weight: 700; font-size: .875rem;
+}
+.field.invalid .input-wrap { border-color: var(--error); box-shadow: 0 0 0 3px rgba(198, 40, 40, .12); }
+.error-msg { min-height: 1.2em; margin: 4px 0 0; font-size: .8125rem; color: var(--error); }
+
+.actions { display: grid; grid-template-columns: 2fr 1fr; gap: 10px; margin-top: 4px; }
+.btn {
+  border: 1px solid transparent; border-radius: 10px; padding: 12px 14px;
+  font: inherit; font-weight: 700; cursor: pointer; transition: background .15s, border-color .15s;
+}
+.btn:focus-visible { outline: 2px solid var(--sky-500); outline-offset: 2px; }
+.btn-primary { background: #0277b5; color: #fff; }
+.btn-primary:hover { background: #075985; }
+.btn-ghost { background: #fff; color: var(--navy-800); border-color: var(--line); }
+.btn-ghost:hover { background: var(--sky-50); border-color: var(--sky-400); }
+.btn-small { padding: 6px 12px; font-size: .8125rem; border-radius: 8px; }
+
+/* 입력 패널 하단의 공식 요약 */
+.formula-ref {
+  margin-top: 18px; padding: 12px 14px; border-radius: 10px;
+  background: var(--sky-50); border: 1px dashed var(--sky-400); font-size: .875rem;
+}
+.formula-ref h3 { margin: 0 0 6px; font-size: .8125rem; color: var(--navy-700); }
+.formula-ref ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; }
+.formula-ref .assume { margin: 8px 0 0; color: var(--muted); font-size: .78rem; }
+.math { font-family: "Cambria Math", "Times New Roman", serif; font-size: 1.05em; font-variant-numeric: tabular-nums; }
+
+/* ===== 결과 영역 ===== */
+.summary { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; min-height: 30px; align-items: center; }
+.chip {
+  font-size: .8125rem; font-weight: 700; padding: 4px 10px; border-radius: 999px;
+  background: var(--sky-50); border: 1px solid var(--sky-200); color: var(--navy-800);
+}
+.chip.warn { background: #fff7ed; border-color: #fdba74; color: #9a3412; }
+.placeholder { color: var(--muted); font-size: .9rem; }
+
+.metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+@media (min-width: 680px) { .metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.metric {
+  border: 1px solid var(--line); border-top: 4px solid var(--accent, var(--navy-800));
+  border-radius: 12px; padding: 12px 12px 10px; background: #fff; min-width: 0;
+}
+.metric .name { font-size: .8125rem; font-weight: 700; color: var(--muted); }
+.metric .value {
+  margin-top: 2px; font-size: clamp(1.3rem, 4.6vw, 1.75rem); font-weight: 800; line-height: 1.2;
+  color: var(--navy-900); font-variant-numeric: tabular-nums; overflow-wrap: anywhere;
+}
+.metric .unit { font-size: .8125rem; font-weight: 700; color: var(--accent, var(--navy-800)); }
+.metric .sub { margin-top: 4px; font-size: .75rem; color: var(--muted); min-height: 1.2em; }
+.metric.p { --accent: var(--navy-800); }
+.metric.q { --accent: var(--sky-500); }
+.metric.s { --accent: var(--blue-600); }
+.metric.t { --accent: #64748b; }
+
+.load-note {
+  margin: 12px 0 0; padding: 10px 12px; border-radius: 10px; font-size: .875rem;
+  background: var(--sky-50); border-left: 4px solid var(--sky-500); color: var(--navy-800);
+}
+
+.block-title {
+  margin: 22px 0 10px; font-size: 1rem; color: var(--navy-800);
+  display: flex; align-items: center; gap: 8px;
+}
+.block-title::before { content: ""; width: 4px; height: 16px; border-radius: 2px; background: var(--sky-500); }
+
+/* 전력 삼각형 */
+.triangle-box {
+  border: 1px solid var(--line); border-radius: 12px; background:
+    linear-gradient(var(--sky-50) 1px, transparent 1px) 0 0 / 100% 24px,
+    linear-gradient(90deg, var(--sky-50) 1px, transparent 1px) 0 0 / 24px 100%, #fff;
+  padding: 8px;
+}
+.triangle-box svg { display: block; width: 100%; max-width: 540px; height: auto; margin: 0 auto; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 8px 0 0; padding: 0; list-style: none; font-size: .8125rem; color: var(--muted); }
+.legend li { display: flex; align-items: center; gap: 6px; }
+.legend i { width: 14px; height: 4px; border-radius: 2px; display: inline-block; }
+
+/* 계산 과정 */
+.steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; counter-reset: step; }
+@media (min-width: 1100px) { .steps { grid-template-columns: 1fr 1fr; } }
+.steps li {
+  counter-increment: step; position: relative; border: 1px solid var(--line);
+  border-radius: 12px; padding: 12px 14px 12px 50px; background: #fff; min-width: 0;
+}
+.steps li::before {
+  content: counter(step); position: absolute; left: 12px; top: 12px;
+  width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--navy-800); color: #fff; font-size: .8125rem; font-weight: 700;
+}
+.steps .step-title { font-weight: 700; color: var(--navy-800); font-size: .9375rem; }
+.steps .step-formula { margin-top: 4px; color: var(--navy-700); }
+.steps .step-calc {
+  margin-top: 6px; padding: 8px 10px; border-radius: 8px; background: var(--sky-50);
+  border-left: 3px solid var(--sky-400); overflow-wrap: anywhere;
+}
+.steps .step-calc strong { color: var(--navy-900); }
+.steps .step-note { margin-top: 6px; font-size: .8125rem; color: var(--muted); }
+
+/* ===== 검증 예제 ===== */
+.test-grid { display: grid; gap: 14px; }
+@media (min-width: 760px) { .test-grid { grid-template-columns: 1fr 1fr; } }
+.test-case { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.test-case table { width: 100%; border-collapse: collapse; font-size: .875rem; font-variant-numeric: tabular-nums; }
+.test-case th, .test-case td { padding: 7px 12px; text-align: right; border-bottom: 1px solid #edf2f8; }
+.test-case th:first-child, .test-case td:first-child { text-align: left; }
+.test-case thead th { color: var(--muted); font-size: .78rem; font-weight: 700; }
+.test-case tr:last-child td { border-bottom: 0; }
+.test-case th:last-child, .test-case td:last-child { white-space: nowrap; }
+@media (max-width: 480px) { .test-case th, .test-case td { padding: 7px 8px; } }
+.pass { color: var(--ok); font-weight: 700; }
+.fail { color: var(--error); font-weight: 700; }
+.test-summary { margin: 12px 0 0; font-size: .875rem; color: var(--muted); }
+
+/* ===== 하단 안내 ===== */
+.app-footer { border-top: 1px solid var(--line); background: #fff; color: var(--muted); font-size: .8125rem; }
+.app-footer .wrap { padding-top: 14px; padding-bottom: 18px; }
+.app-footer strong { color: var(--navy-800); }
+
+/* ===== 결과 복사 버튼 ===== */
+.head-tools { display: flex; align-items: center; gap: 10px; }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* 숫자가 길어도 한 줄에 들어가도록 글자 크기를 카드 폭(cqi)에 맞춘다 */
+.metric { container-type: inline-size; }
+.metric .value { font-size: min(clamp(1.3rem, 4.6vw, 1.75rem), 22cqi); }
+.metric .value.long { font-size: min(1.75rem, 14.5cqi); line-height: 1.5; }
+.metric .value.xlong { font-size: min(1.25rem, 9.2cqi); line-height: 1.8; }
+
+/* ===== 전력 삼각형 값 목록 ===== */
+.legend b { color: var(--navy-900); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+@media (max-width: 480px) {
+  .legend { display: grid; gap: 4px; font-size: .875rem; }
+  .legend b { margin-left: auto; text-align: right; }
+}
+
+/* ===== 위상각 부호 규약 ===== */
+.rule { margin: 0 0 10px; padding-left: 18px; font-size: .875rem; }
+.rule li { margin-bottom: 4px; }
+.sign-table { width: 100%; border-collapse: collapse; font-size: .875rem; }
+.sign-table th, .sign-table td { padding: 7px 10px; text-align: left; border-bottom: 1px solid #edf2f8; }
+.sign-table thead th { color: var(--muted); font-size: .78rem; }
+.sign-table tr.current td { background: var(--sky-100); color: var(--navy-900); font-weight: 700; }
+@media (max-width: 480px) { .sign-table { font-size: .8125rem; } .sign-table th, .sign-table td { padding: 7px 5px; } }
+.steps-note { margin: 0 0 10px; font-size: .8125rem; color: var(--muted); }
+
+/* ===== 최근 계산 기록 ===== */
+.panel-history .panel-head, .panel-example .panel-head { background: #fff; color: var(--navy-800); border-bottom: 1px solid var(--line); }
+.panel-history .panel-body { padding: 12px; }
+.history-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.history-list li { display: flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.history-load {
+  flex: 1; min-width: 0; display: grid; gap: 1px; padding: 8px 10px; text-align: left;
+  border: 0; background: #fff; color: var(--text); font: inherit; cursor: pointer;
+}
+.history-load:hover { background: var(--sky-50); }
+.history-cond { font-size: .8125rem; font-weight: 700; color: var(--navy-800); }
+.history-res { font-size: .8125rem; font-variant-numeric: tabular-nums; }
+.history-time { font-size: .75rem; color: var(--muted); }
+.history-del {
+  flex: none; min-width: 48px; border: 0; border-left: 1px solid var(--line); background: #fff;
+  color: var(--muted); font: inherit; font-size: .8125rem; cursor: pointer;
+}
+.history-del:hover { background: #fdf1f1; color: var(--error); }
+.history-load:focus-visible, .history-del:focus-visible, summary:focus-visible { outline: 2px solid var(--sky-500); outline-offset: -2px; }
+.panel-history .placeholder { margin: 4px; font-size: .875rem; }
+
+/* ===== 전기기사 실기 대비 예제 ===== */
+.section-note { margin: 0 0 12px; font-size: .875rem; color: var(--muted); }
+.example-grid { display: grid; gap: 14px; }
+@media (min-width: 760px) { .example-grid { grid-template-columns: 1fr 1fr; } }
+.example { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; border: 1px solid var(--line); border-radius: 12px; padding: 14px; min-width: 0; }
+.example h3 { margin: 0; font-size: .9375rem; color: var(--navy-800); }
+.example h3 span { margin-right: 8px; font-size: .8125rem; color: #0277b5; }
+.example p { margin: 0; font-size: .9rem; }
+.example details { width: 100%; }
+.example summary { cursor: pointer; font-size: .875rem; font-weight: 700; color: var(--navy-700); }
+.example ol { margin: 8px 0; padding: 10px 12px 10px 30px; background: var(--sky-50); border-left: 3px solid var(--sky-400); border-radius: 8px; }
+.example .answer { font-weight: 700; color: var(--navy-900); }
+.example .btn { margin-top: auto; }
+
+/* ===== 접을 수 있는 검증 사례 ===== */
+.test-grid { align-items: start; }
+.test-case summary {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; cursor: pointer;
+  padding: 10px 12px; background: var(--sky-50); font-weight: 700; color: var(--navy-800); font-size: .875rem;
+}
+.test-case summary > span:last-child { flex: none; }
+.test-case[open] summary { border-bottom: 1px solid var(--line); }
+.test-action { padding: 8px 12px 12px; }
+
+/* ===== 배치: 휴대폰은 입력 → 결과 → 기록, PC는 입력 아래에 기록 ===== */
+@media (min-width: 960px) {
+  .layout {
+    grid-template-areas: "input result" "history result" "example example" "test test";
+    grid-template-rows: auto 1fr auto auto;
+  }
+  .panel-input { grid-area: input; position: static; }
+  .panel-result { grid-area: result; }
+  .panel-history { grid-area: history; }
+  .panel-example { grid-area: example; }
+  .panel-test { grid-area: test; }
+}
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
+</style>
+</head>
+<body>
+
+<header class="app-header">
+  <div class="wrap header-inner">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M13.5 2 5 13.5h6L9.5 22 19 9.5h-6.2z" fill="#38bdf8"/></svg>
+      </span>
+      <div>
+        <h1>전기공학 전력 계산기</h1>
+        <p>단상 · 평형 삼상 교류 회로의 전력 계산과 풀이 과정</p>
+      </div>
+    </div>
+    <span class="badge">학습용 도구</span>
+  </div>
+</header>
+
+<main class="wrap layout">
+
+  <!-- ================= 입력 영역 ================= -->
+  <section class="panel panel-input" aria-labelledby="inputTitle">
+    <div class="panel-head">
+      <h2 id="inputTitle">입력</h2>
+      <span class="tag">INPUT</span>
+    </div>
+    <div class="panel-body">
+      <form id="calcForm" novalidate>
+        <fieldset>
+          <legend>회로 방식</legend>
+          <div class="segmented">
+            <input type="radio" name="phase" id="phase1" value="1" checked>
+            <label for="phase1">단상</label>
+            <input type="radio" name="phase" id="phase3" value="3">
+            <label for="phase3">삼상 (평형)</label>
+          </div>
+        </fieldset>
+
+        <div class="field" id="fieldVoltage">
+          <label class="label" for="voltage"><span id="voltageLabel">전압 V</span> <span class="hint" id="voltageHint">(실효값)</span></label>
+          <div class="input-wrap">
+            <input type="number" id="voltage" name="voltage" inputmode="decimal" step="any" min="0" placeholder="예: 220" aria-describedby="errVoltage" autocomplete="off">
+            <span class="unit">V</span>
+          </div>
+          <p class="error-msg" id="errVoltage" role="alert"></p>
+        </div>
+
+        <div class="field" id="fieldCurrent">
+          <label class="label" for="current"><span id="currentLabel">전류 I</span> <span class="hint">(실효값 · 0은 무부하)</span></label>
+          <div class="input-wrap">
+            <input type="number" id="current" name="current" inputmode="decimal" step="any" min="0" placeholder="예: 10" aria-describedby="errCurrent" autocomplete="off">
+            <span class="unit">A</span>
+          </div>
+          <p class="error-msg" id="errCurrent" role="alert"></p>
+        </div>
+
+        <div class="field" id="fieldPf">
+          <label class="label" for="pf">역률 cos θ <span class="hint">(0 ~ 1)</span></label>
+          <div class="input-wrap">
+            <input type="number" id="pf" name="pf" inputmode="decimal" step="any" min="0" max="1" placeholder="예: 0.8" aria-describedby="errPf" autocomplete="off">
+            <span class="unit">PF</span>
+          </div>
+          <p class="error-msg" id="errPf" role="alert"></p>
+        </div>
+
+        <fieldset>
+          <legend>역률 종류</legend>
+          <div class="segmented">
+            <input type="radio" name="pfType" id="pfLag" value="lag" checked>
+            <label for="pfLag">지상 (유도성)</label>
+            <input type="radio" name="pfType" id="pfLead" value="lead">
+            <label for="pfLead">진상 (용량성)</label>
+          </div>
+        </fieldset>
+
+        <div class="actions">
+          <button type="submit" class="btn btn-primary" id="calcBtn">계산</button>
+          <button type="button" class="btn btn-ghost" id="resetBtn">초기화</button>
+        </div>
+      </form>
+
+      <div class="formula-ref" aria-live="polite">
+        <h3 id="formulaRefTitle">적용 공식 (단상)</h3>
+        <ul id="formulaRefList"></ul>
+        <p class="assume">가정: 정현파 정상상태, 삼상은 평형 부하 · 선간전압/선전류 기준</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 결과 영역 ================= -->
+  <section class="panel panel-result" id="resultPanel" aria-labelledby="resultTitle">
+    <div class="panel-head">
+      <h2 id="resultTitle">결과</h2>
+      <div class="head-tools">
+        <span class="tag">RESULT</span>
+        <button type="button" class="btn btn-ghost btn-small" id="copyBtn" disabled>결과·공식 복사</button>
+        <span class="sr-only" id="copyStatus" role="status"></span>
+      </div>
+    </div>
+    <div class="panel-body">
+      <div class="summary" id="summary" aria-live="polite">
+        <span class="placeholder">값을 입력하고 <strong>계산</strong>을 누르면 결과가 표시됩니다.</span>
+      </div>
+
+      <div class="metrics">
+        <div class="metric p">
+          <div class="name">유효전력 P</div>
+          <div class="value" id="outP">—</div>
+          <div class="unit">kW</div>
+          <div class="sub" id="subP"></div>
+        </div>
+        <div class="metric q">
+          <div class="name">무효전력 Q</div>
+          <div class="value" id="outQ">—</div>
+          <div class="unit">kvar</div>
+          <div class="sub" id="subQ"></div>
+        </div>
+        <div class="metric s">
+          <div class="name">피상전력 S</div>
+          <div class="value" id="outS">—</div>
+          <div class="unit">kVA</div>
+          <div class="sub" id="subS"></div>
+        </div>
+        <div class="metric t">
+          <div class="name">위상각 |θ|</div>
+          <div class="value" id="outTheta">—</div>
+          <div class="unit">° (도)</div>
+          <div class="sub" id="subTheta"></div>
+        </div>
+      </div>
+
+      <p class="load-note" id="loadNote" hidden></p>
+
+      <h3 class="block-title">전력 삼각형</h3>
+      <div class="triangle-box">
+        <div id="triangle"></div>
+      </div>
+      <ul class="legend" id="legend"></ul>
+
+      <h3 class="block-title">위상각의 크기와 부호 규약</h3>
+      <ul class="rule">
+        <li><strong>크기:</strong> |θ| = cos⁻¹(역률)이며 항상 0° ~ 90°입니다. cos θ = cos(−θ)이므로 역률 값만으로는 지상과 진상을 구분할 수 없습니다.</li>
+        <li><strong>부호:</strong> 이 도구는 전압을 기준으로 θ = θ<sub>v</sub> − θ<sub>i</sub> (전압 위상 − 전류 위상)로 정합니다. 따라서 Q = S · sin θ의 부호와 θ의 부호가 같습니다.</li>
+        <li>전류 위상을 기준으로 θ를 정한 교재에서는 부호가 반대로 표시될 수 있습니다.</li>
+      </ul>
+      <table class="sign-table" id="signTable">
+        <thead><tr><th>구분</th><th>전류의 위상</th><th>θ</th><th>Q</th></tr></thead>
+        <tbody>
+          <tr data-kind="lag"><td>지상 (유도성)</td><td>전압보다 뒤짐</td><td>+</td><td>+ (소비)</td></tr>
+          <tr data-kind="lead"><td>진상 (용량성)</td><td>전압보다 앞섬</td><td>−</td><td>− (공급)</td></tr>
+          <tr data-kind="unity"><td>역률 1 (저항성)</td><td>전압과 동상</td><td>0°</td><td>0</td></tr>
+          <tr data-kind="none"><td>무부하 (0 A)</td><td>전류 없음</td><td>정의 안 됨</td><td>0</td></tr>
+        </tbody>
+      </table>
+
+      <h3 class="block-title">적용 공식 및 수치 대입 과정</h3>
+      <p class="steps-note" id="stepsNote" hidden>계산은 전체 자릿수로 하고, 반올림은 표시할 때만 합니다. ‘≈’는 반올림해 표시한 값이라는 뜻입니다.</p>
+      <ol class="steps" id="steps"></ol>
+      <p class="placeholder" id="stepsEmpty">계산을 실행하면 단계별 풀이가 표시됩니다.</p>
+    </div>
+  </section>
+
+  <!-- ================= 최근 계산 기록 ================= -->
+  <section class="panel panel-history" aria-labelledby="historyTitle">
+    <div class="panel-head">
+      <h2 id="historyTitle">최근 계산 기록</h2>
+      <button type="button" class="btn btn-ghost btn-small" id="historyClear" hidden>전체 삭제</button>
+    </div>
+    <div class="panel-body">
+      <ul class="history-list" id="historyList"></ul>
+      <p class="placeholder" id="historyEmpty">계산하면 최근 10건이 이 브라우저에만 저장됩니다. 항목을 누르면 다시 불러옵니다.</p>
+      <p class="placeholder" id="historyWarn" hidden>이 브라우저에서는 기록을 저장할 수 없어 창을 닫으면 사라집니다.</p>
+    </div>
+  </section>
+
+  <!-- ================= 전기기사 실기 대비 예제 ================= -->
+  <section class="panel panel-example" aria-labelledby="exampleTitle">
+    <div class="panel-head">
+      <h2 id="exampleTitle">전기기사 실기 대비 예제</h2>
+      <span class="tag">PRACTICE</span>
+    </div>
+    <div class="panel-body">
+      <p class="section-note">기출문제가 아닌 학습용 자작 문제입니다. 답은 소수 셋째 자리에서 반올림해 둘째 자리까지 적었습니다. 실제 시험에서는 시험지의 유의사항을 따르세요.</p>
+      <div class="example-grid" id="exampleGrid"></div>
+    </div>
+  </section>
+
+  <!-- ================= 자동 검산 ================= -->
+  <section class="panel panel-test" aria-labelledby="testTitle">
+    <div class="panel-head">
+      <h2 id="testTitle">자동 검산 사례</h2>
+      <span class="tag">SELF-TEST</span>
+    </div>
+    <div class="panel-body">
+      <div class="test-grid" id="testGrid"></div>
+      <p class="test-summary" id="testSummary"></p>
+    </div>
+  </section>
+</main>
+
+<footer class="app-footer">
+  <div class="wrap">
+    <strong>학습용 도구 안내</strong> — 본 계산기는 전기공학 학습을 위한 것으로, 이상적인 정현파 정상상태와 평형 삼상 부하를 가정합니다.
+    실제 설비의 설계 · 시공 · 안전 판단에는 사용할 수 없습니다.
+  </div>
+</footer>
+
+<script>
+'use strict';
+
+/* =====================================================================
+ * 1. 계산 로직 (화면과 분리된 순수 함수)
+ * ===================================================================== */
+
+const SQRT3 = Math.sqrt(3);
+const MAX_VALUE = 1000000;  // 전압·전류 입력 상한 (비정상적으로 큰 값 방지)
+const MIN_POWER = 1e-300;   // 이보다 작은 피상전력은 배정밀도 표현 한계로 보고 0으로 처리
+
+/**
+ * 단상 / 평형 삼상 전력 계산 (중간값은 반올림하지 않고 전체 자릿수로 계산)
+ * @param {{phase:number, voltage:number, current:number, pf:number, pfType:string}} input
+ *   phase   : 1(단상) 또는 3(삼상)
+ *   voltage : 단상은 실효값 전압, 삼상은 선간전압 [V]
+ *   current : 실효값 전류(삼상은 선전류) [A], 0이면 무부하
+ *   pf      : 역률 cosθ (0~1)
+ *   pfType  : 'lag'(지상) 또는 'lead'(진상)
+ * @returns 기본 단위(VA, W, var, °)로 계산한 결과
+ *   state       : 'normal' | 'noload'(전류 0) | 'underflow'(값이 너무 작아 0으로 처리)
+ *   sign        : 지상 +1, 진상 −1, 역률 1 또는 무부하 0
+ *   thetaDeg    : 위상각의 크기 |θ| (무부하이면 null)
+ *   thetaSigned : 부호를 붙인 위상각 θ = θv − θi (무부하이면 null)
+ */
+function calculatePower(input) {
+  // 단상: S = V·I  /  삼상: S = √3·V_L·I_L  → 계수 k로 구분
+  const k = input.phase === 3 ? SQRT3 : 1;
+  const cosTheta = input.pf;
+
+  // 1 − pf² 대신 (1 − pf)(1 + pf)를 써서 역률이 1에 가까울 때의 자릿수 손실을 줄인다
+  const sinTheta = Math.sqrt(Math.max(0, (1 - cosTheta) * (1 + cosTheta)));
+
+  // 무부하: 전류가 없으므로 전력은 모두 0이고 위상각은 정의되지 않는다
+  if (input.current === 0) {
+    return { state: 'noload', k, S: 0, P: 0, Q: 0, sign: 0, cosTheta, sinTheta, thetaDeg: null, thetaSigned: null };
+  }
+
+  // 무효전력 부호: 지상(유도성) +, 진상(용량성) −, 역률 1이면 0
+  let sign = 0;
+  if (sinTheta > 0) sign = input.pfType === 'lead' ? -1 : 1;
+
+  // acos는 역률 1 근처에서 오차가 커지므로 atan2로 구한다
+  const thetaDeg = Math.atan2(sinTheta, cosTheta) * 180 / Math.PI;
+  const thetaSigned = sign < 0 ? -thetaDeg : thetaDeg;
+
+  let S = k * input.voltage * input.current;   // 피상전력 [VA]
+  const state = S < MIN_POWER ? 'underflow' : 'normal';
+  if (state === 'underflow') S = 0;
+  const P = S * cosTheta;                      // 유효전력 [W]
+  const Q = sign === 0 || S === 0 ? 0 : sign * S * sinTheta; // 무효전력 [var]
+
+  return { state, k, S, P, Q, sign, cosTheta, sinTheta, thetaDeg, thetaSigned };
+}
+
+/* =====================================================================
+ * 2. 숫자 표시 형식
+ *    계산은 전체 자릿수로 하고, 반올림은 화면에 표시할 때만 한다.
+ * ===================================================================== */
+
+// 음수 기호를 수학용 마이너스(−)로 바꾸고 "−0" 표시는 제거
+function cleanSign(text) {
+  const t = text.replace('-', '−');
+  return /^−[0.,]*$/.test(t) ? t.slice(1) : t;
+}
+
+// 과학적 표기: 5e-8 → 5×10⁻⁸ (shift는 지수 보정값. k 단위 변환 시 −3)
+function fmtSci(value, digits, shift) {
+  const [mantissa, exponent] = value.toExponential(digits - 1).split('e');
+  const sup = { '-': '⁻', 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹' };
+  const exp = String(Number(exponent) + (shift || 0)).replace(/./g, (c) => sup[c]);
+  return cleanSign(String(Number(mantissa))) + '×10' + exp;
+}
+
+// 유효숫자 기준 표시. 아주 작은 값은 0이 길게 늘어서지 않도록 과학적 표기로 바꾼다.
+function fmtPlain(value, digits) {
+  const d = digits || 12;
+  if (value !== 0 && Math.abs(value) < 1e-6) return fmtSci(value, d);
+  return cleanSign(value.toLocaleString('ko-KR', { maximumSignificantDigits: d }));
+}
+
+// 식 안에 넣는 값: 과학적 표기이면 괄호로 감싸 곱셈 기호와 혼동되지 않게 한다
+function fmtFactor(value, digits) {
+  const t = fmtPlain(value, digits);
+  return t.indexOf('×') >= 0 ? '(' + t + ')' : t;
+}
+
+// 부동소수점 잡음 제거: 655 × 89.3 = 58491.49999999999… 를 58491.5로 되돌려 올바르게 반올림되게 한다
+function dropNoise(value) {
+  return Number(value.toPrecision(14));
+}
+
+// 기본 단위 값을 k 단위(kW, kvar, kVA)로 변환해 표시 (소수 셋째 자리, 작은 값은 유효숫자 4자리)
+function fmtKilo(baseValue) {
+  const k = dropNoise(baseValue / 1000);
+  if (baseValue !== 0 && Math.abs(k) < 1e-6) return fmtSci(baseValue, 4, -3);
+  if (baseValue !== 0 && Math.abs(k) < 0.01) return cleanSign(k.toLocaleString('ko-KR', { maximumSignificantDigits: 4 }));
+  return cleanSign(k.toLocaleString('ko-KR', { minimumFractionDigits: 3, maximumFractionDigits: 3 }));
+}
+
+// 부호(+/−)를 항상 붙이는 형식 (무효전력용)
+function fmtKiloSigned(baseValue) {
+  return (baseValue > 0 ? '+' : '') + fmtKilo(baseValue);
+}
+
+// 기본 단위(W, var, VA) 값 표시: 1 이상은 소수 둘째 자리, 그보다 작으면 유효숫자 4자리
+function fmtBase(value) {
+  if (Math.abs(value) < 1) return fmtPlain(value, 4);
+  // 표시한 값을 k 단위로 다시 반올림해도 결과 카드의 값과 같도록 필요하면 자릿수를 늘린다
+  const show = (d) => dropNoise(value).toLocaleString('ko-KR', { maximumFractionDigits: d });
+  let d = 2;
+  while (d < 6 && fmtKilo(Number(show(d).replace(/,/g, ''))) !== fmtKilo(value)) d += 1;
+  return cleanSign(show(d));
+}
+
+// 각도: 소수 둘째 자리까지 (0이 아닌데 0.00으로 보이는 경우에는 유효숫자로 표시)
+function fmtDeg(value) {
+  if (value !== 0 && Math.abs(value) < 0.01) return fmtPlain(value, 3);
+  return cleanSign(value.toLocaleString('ko-KR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+}
+function fmtDegSigned(value) {
+  return (value > 0 ? '+' : '') + fmtDeg(value);
+}
+
+// 유효숫자 d자리로 반올림
+function roundSig(value, d) {
+  return Number(value.toPrecision(d));
+}
+// 조건을 만족할 때까지 유효숫자를 start부터 최대 15자리까지 늘린다
+function digitsUntil(start, test) {
+  let d = start;
+  while (d < 15 && !test(d)) d += 1;
+  return d;
+}
+// 풀이 과정의 중간값은 화면의 숫자로 다시 계산해도 최종값과 맞도록 넉넉한 자릿수(9~15자리)로 표시한다
+function calcDigits(value) {
+  const intDigits = value >= 1 ? Math.floor(Math.log10(value)) + 1 : 1;
+  return digitsUntil(Math.min(15, Math.max(9, intDigits + 3)), (d) => fmtKilo(roundSig(value, d)) === fmtKilo(value));
+}
+function fmtCalc(value) {
+  return fmtPlain(value, calcDigits(value));
+}
+
+// 표시한 값이 실제 값과 같으면 "=", 반올림했으면 "≈"
+function eqSign(value, shown) {
+  return Math.abs(value - shown) <= Math.abs(value) * 1e-14 ? '=' : '≈';
+}
+function eqCalc(value) {
+  return eqSign(value, roundSig(value, calcDigits(value)));
+}
+function eqKilo(baseValue) {
+  const k = baseValue / 1000;
+  return eqSign(k, Math.abs(k) < 0.01 ? roundSig(k, 4) : Number(k.toFixed(3)));
+}
+
+/* =====================================================================
+ * 3. 화면 요소
+ * ===================================================================== */
+
+const $ = (id) => document.getElementById(id);
+const form = $('calcForm');
+const fields = {
+  voltage: { input: $('voltage'), box: $('fieldVoltage'), err: $('errVoltage') },
+  current: { input: $('current'), box: $('fieldCurrent'), err: $('errCurrent') },
+  pf:      { input: $('pf'),      box: $('fieldPf'),      err: $('errPf') }
+};
+let last = null; // 화면에 표시 중인 계산 { input, r } (없으면 null)
+
+/* 회로 방식에 따라 입력 라벨과 공식 요약을 바꾼다 */
+function updatePhaseUI() {
+  const three = form.phase.value === '3';
+  $('voltageLabel').innerHTML = three ? '선간전압 V<sub>L</sub>' : '전압 V';
+  $('voltageHint').textContent = three ? '(실효값 · 선간)' : '(실효값)';
+  $('currentLabel').innerHTML = three ? '선전류 I<sub>L</sub>' : '전류 I';
+  fields.voltage.input.placeholder = three ? '예: 380' : '예: 220';
+
+  $('formulaRefTitle').textContent = three ? '적용 공식 (평형 삼상)' : '적용 공식 (단상)';
+  const vi = three ? '√3 · V<sub>L</sub> · I<sub>L</sub>' : 'V · I';
+  $('formulaRefList').innerHTML =
+    '<li class="math">S = ' + vi + ' [VA]</li>' +
+    '<li class="math">P = ' + vi + ' · cos θ [W]</li>' +
+    '<li class="math">Q = ' + vi + ' · sin θ [var]</li>' +
+    '<li class="math">|θ| = cos⁻¹(역률)</li>';
+}
+
+/* =====================================================================
+ * 4. 입력값 유효성 검사
+ * ===================================================================== */
+
+function setError(name, message) {
+  const f = fields[name];
+  f.box.classList.toggle('invalid', Boolean(message));
+  f.err.textContent = message || '';
+  f.input.setAttribute('aria-invalid', message ? 'true' : 'false');
+}
+
+function clearErrors() {
+  Object.keys(fields).forEach((name) => setError(name, ''));
+}
+
+// 한 칸의 입력값을 숫자로 읽는다. 문제가 있으면 { error } 를 돌려준다.
+function readNumber(name, label) {
+  const el = fields[name].input;
+  if (el.validity && el.validity.badInput) return { error: label + '에는 숫자만 입력할 수 있습니다.' };
+  const raw = el.value.trim();
+  if (raw === '') return { error: label + ' 값을 입력하세요.' };
+  const value = Number(raw);
+  if (!Number.isFinite(value)) return { error: label + '에는 숫자만 입력할 수 있습니다.' };
+  // 1e-400처럼 0이 아닌데 0으로 읽히는 값은 무부하(0)와 구분한다
+  if (value === 0 && /[1-9]/.test(raw.split(/e/i)[0])) return { error: label + ' 값이 너무 작아 계산할 수 없습니다.' };
+  return { value: value === 0 ? 0 : value }; // −0은 0으로 통일
+}
+
+/**
+ * 폼 전체 검사
+ * @returns {{ok:boolean, input?:object}} 통과하면 계산에 쓸 입력값을 함께 반환
+ */
+function validateForm() {
+  clearErrors();
+  let firstInvalid = null;
+  const fail = (name, message) => {
+    setError(name, message);
+    if (!firstInvalid) firstInvalid = fields[name].input;
+  };
+
+  // 전압: 0보다 크고 상한 이하
+  const v = readNumber('voltage', '전압');
+  if (v.error) fail('voltage', v.error);
+  else if (v.value <= 0) fail('voltage', '전압은 0보다 커야 합니다.');
+  else if (v.value > MAX_VALUE) fail('voltage', '전압은 1,000,000 V 이하로 입력하세요.');
+
+  // 전류: 0 이상(0은 무부하) 상한 이하
+  const i = readNumber('current', '전류');
+  if (i.error) fail('current', i.error);
+  else if (i.value < 0) fail('current', '전류는 0 이상이어야 합니다. (0 A는 무부하)');
+  else if (i.value > MAX_VALUE) fail('current', '전류는 1,000,000 A 이하로 입력하세요.');
+
+  // 역률: 0 이상 1 이하
+  const pf = readNumber('pf', '역률');
+  if (pf.error) fail('pf', pf.error);
+  else if (pf.value < 0 || pf.value > 1) fail('pf', '역률은 0 이상 1 이하의 값이어야 합니다.');
+
+  if (firstInvalid) {
+    firstInvalid.focus();
+    return { ok: false };
+  }
+  return {
+    ok: true,
+    input: {
+      phase: form.phase.value === '3' ? 3 : 1,
+      voltage: v.value,
+      current: i.value,
+      pf: pf.value,
+      pfType: form.pfType.value === 'lead' ? 'lead' : 'lag'
+    }
+  };
+}
+
+/* =====================================================================
+ * 5. 결과 표시
+ * ===================================================================== */
+
+// 계산 조건을 짧은 문구 목록으로 만든다 (결과 요약 · 계산 기록 · 복사에서 공통 사용)
+function describeInput(input) {
+  const three = input.phase === 3;
+  const type = input.pf === 1 ? '' : (input.pfType === 'lead' ? ' (진상)' : ' (지상)');
+  return [
+    three ? '평형 삼상' : '단상',
+    (three ? '선간전압 ' : '전압 ') + fmtPlain(input.voltage) + ' V',
+    (three ? '선전류 ' : '전류 ') + fmtPlain(input.current) + ' A',
+    '역률 ' + fmtPlain(input.pf) + type
+  ];
+}
+
+// 부하 성질과 부호를 설명하는 문장
+function describeLoad(input, r) {
+  if (r.state === 'noload') {
+    return '무부하 (전류 0 A): 전력은 모두 0입니다. 전류가 없어 전압과 비교할 위상이 없으므로 위상각은 정의되지 않으며, 입력한 역률은 결과에 영향을 주지 않습니다.';
+  }
+  if (r.state === 'underflow') {
+    return '입력값의 곱이 컴퓨터가 표현할 수 있는 범위보다 작아 전력을 0으로 처리했습니다. 위상각은 역률로부터 구한 값입니다.';
+  }
+  if (r.sign === 0) return '저항성 부하 (역률 1): 지상/진상 구분이 없으며 무효전력 Q = 0 입니다.';
+  const pure = r.cosTheta === 0 ? ' 역률이 0이므로 유효전력은 0이고 무효전력만 존재합니다.' : '';
+  return (r.sign > 0
+    ? '유도성 부하 (지상): 전류가 전압보다 ' + fmtDeg(r.thetaDeg) + '° 뒤지며, 무효전력을 소비하므로 Q의 부호는 (+) 입니다.'
+    : '용량성 부하 (진상): 전류가 전압보다 ' + fmtDeg(r.thetaDeg) + '° 앞서며, 무효전력을 공급하므로 Q의 부호는 (−) 입니다.') + pure;
+}
+
+// 위상각 표시 문구 (부호 포함)
+function thetaText(r) {
+  return r.thetaDeg === null ? '정의되지 않음' : fmtDegSigned(r.thetaSigned) + '°';
+}
+
+function setMetric(id, text) {
+  $(id).textContent = text;
+  // 자릿수가 많으면 글자를 줄인다 (long은 휴대폰에서만 적용)
+  $(id).classList.toggle('long', text.length > 7);
+  $(id).classList.toggle('xlong', text.length > 11);
+}
+
+function renderResult(input, r) {
+  last = { input, r };
+
+  // 계산 조건 요약
+  $('summary').innerHTML = describeInput(input)
+    .concat(r.state === 'noload' ? ['무부하'] : [])
+    .map((t) => '<span class="chip">' + t + '</span>').join('');
+
+  // 주요 결과값
+  setMetric('outP', fmtKilo(r.P));
+  setMetric('outQ', fmtKiloSigned(r.Q));
+  setMetric('outS', fmtKilo(r.S));
+  setMetric('outTheta', r.thetaDeg === null ? '—' : fmtDeg(r.thetaDeg));
+  $('subP').textContent = fmtBase(r.P) + ' W';
+  $('subQ').textContent = fmtBase(r.Q) + ' var';
+  $('subS').textContent = fmtBase(r.S) + ' VA';
+  $('subTheta').textContent = r.thetaDeg === null ? '무부하 · 정의되지 않음'
+    : (r.sign === 0 ? '전압과 전류가 동상' : (r.sign > 0 ? '지상' : '진상') + ' · 부호 포함 θ = ' + thetaText(r));
+
+  // 부하 성질 안내
+  $('loadNote').hidden = false;
+  $('loadNote').textContent = describeLoad(input, r);
+
+  drawTriangle();
+  renderLegend(r);
+  highlightSignRow(r);
+  $('steps').innerHTML = buildStepsHtml(input, r);
+  $('stepsEmpty').hidden = true;
+  $('stepsNote').hidden = false;
+  $('copyBtn').disabled = false;
+}
+
+/* 결과 영역을 처음 상태로 되돌린다 */
+function clearResult() {
+  last = null;
+  $('summary').innerHTML = '<span class="placeholder">값을 입력하고 <strong>계산</strong>을 누르면 결과가 표시됩니다.</span>';
+  ['outP', 'outQ', 'outS', 'outTheta'].forEach((id) => setMetric(id, '—'));
+  ['subP', 'subQ', 'subS', 'subTheta'].forEach((id) => { $(id).textContent = ''; });
+  $('loadNote').hidden = true;
+  drawTriangle();
+  renderLegend(null);
+  highlightSignRow(null);
+  $('steps').innerHTML = '';
+  $('stepsEmpty').hidden = false;
+  $('stepsNote').hidden = true;
+  $('copyBtn').disabled = true;
+}
+
+/* 계산 후 입력을 바꾸면 결과가 이전 조건의 것임을 알린다 */
+function markStale() {
+  if (!last || $('staleChip')) return;
+  const chip = document.createElement('span');
+  chip.className = 'chip warn';
+  chip.id = 'staleChip';
+  chip.textContent = '입력이 변경됨 · 다시 계산하세요';
+  $('summary').appendChild(chip);
+}
+
+/* 전력 삼각형 아래의 값 목록: 그림이 좁아 숫자를 생략해도 여기서 항상 확인할 수 있다 */
+function renderLegend(r) {
+  const items = [
+    ['P', COLOR.P, '유효전력', r && fmtKilo(r.P) + ' kW'],
+    ['Q', COLOR.Q, '무효전력', r && fmtKiloSigned(r.Q) + ' kvar'],
+    ['S', COLOR.S, '피상전력', r && fmtKilo(r.S) + ' kVA'],
+    ['θ', '#586a86', '위상각', r && thetaText(r)]
+  ];
+  $('legend').innerHTML = items.map(([sym, color, name, value]) =>
+    '<li><i style="background:' + color + '"></i><span>' + sym + ' ' + name + '</span>' +
+    (value ? '<b>' + value + '</b>' : '') + '</li>').join('');
+}
+
+/* 부호 규약 표에서 현재 조건에 해당하는 행을 강조한다 */
+function highlightSignRow(r) {
+  let key = '';
+  if (r) key = r.state === 'noload' ? 'none' : (r.sign > 0 ? 'lag' : (r.sign < 0 ? 'lead' : 'unity'));
+  document.querySelectorAll('#signTable tbody tr').forEach((tr) => {
+    tr.classList.toggle('current', tr.dataset.kind === key);
+  });
+}
+
+/* =====================================================================
+ * 6. 적용 공식 및 수치 대입 과정
+ * ===================================================================== */
+
+function buildSteps(input, r) {
+  const three = input.phase === 3;
+  const kind = three ? ' (삼상)' : ' (단상)';
+  const symVI = three ? '√3 · V<sub>L</sub> · I<sub>L</sub>' : 'V · I';
+  const numVI = (three ? '√3 × ' : '') + fmtFactor(input.voltage) + ' × ' + fmtFactor(input.current);
+  const rootNote = three ? '평형 삼상에서는 선간전압과 선전류에 √3을 곱합니다. (√3은 1.732로 줄이지 않고 전체 자릿수로 계산)' : '';
+
+  // 무부하: 위상각·sin θ를 구할 수 없으므로 0이 되는 이유만 보인다
+  if (r.state === 'noload') {
+    return [
+      { title: '위상각 θ', formula: 'θ = θ<sub>v</sub> − θ<sub>i</sub>', calc: 'I = 0 → <strong>정의되지 않음</strong>',
+        note: '전류가 흐르지 않아 전류의 위상이 존재하지 않습니다.' },
+      { title: '피상전력 S' + kind, formula: 'S = ' + symVI, calc: 'S = ' + numVI + ' = 0 VA = <strong>0.000 kVA</strong>', note: '' },
+      { title: '유효전력 P' + kind, formula: 'P = ' + symVI + ' · cos θ', calc: 'P = ' + numVI + ' × cos θ = 0 W = <strong>0.000 kW</strong>',
+        note: '전류가 0이므로 역률과 관계없이 0입니다.' },
+      { title: '무효전력 Q' + kind, formula: 'Q = ' + symVI + ' · sin θ', calc: 'Q = ' + numVI + ' × sin θ = 0 var = <strong>0.000 kvar</strong>', note: '' }
+    ];
+  }
+
+  const pf = fmtFactor(input.pf);
+  const absQ = Math.abs(r.Q);
+  // 화면에 보이는 sin θ, P, Q로 직접 다시 계산해도 결과가 맞는 자릿수를 고른다
+  const sinDigits = digitsUntil(9, (d) => fmtKilo(r.S * roundSig(r.sinTheta, d)) === fmtKilo(absQ));
+  const pqDigits = digitsUntil(calcDigits(r.S), (d) => fmtKilo(Math.hypot(roundSig(r.P, d), roundSig(absQ, d))) === fmtKilo(r.S));
+  const sinText = fmtFactor(r.sinTheta, sinDigits);
+  const sinEq = eqSign(r.sinTheta, roundSig(r.sinTheta, sinDigits));
+  const thetaEq = eqSign(r.thetaDeg, Number(r.thetaDeg.toFixed(2)));
+
+  // "식 = 기본 단위 값 = k 단위 값" 형식의 한 줄을 만든다
+  const line = (head, value, unit) =>
+    head + ' ' + eqCalc(value) + ' ' + fmtCalc(value) + ' ' + unit + ' ' + eqKilo(value) +
+    ' <strong>' + fmtKilo(value) + ' k' + unit + '</strong>';
+
+  // 무효전력 부호 설명
+  let qNote;
+  if (r.sign === 0) qNote = '역률이 1이므로 sin θ = 0, 무효전력은 0입니다.';
+  else if (r.sign > 0) qNote = '지상(유도성) 부하이므로 부호는 (+) → Q = ' + fmtKiloSigned(r.Q) + ' kvar';
+  else qNote = '진상(용량성) 부하이므로 부호는 (−) → Q = ' + fmtKiloSigned(r.Q) + ' kvar';
+
+  // 검산은 반올림하지 않은 P, Q로 수행한다
+  const checkS = Math.hypot(r.P, r.Q);
+  const same = Math.abs(checkS - r.S) <= r.S * 1e-9;
+
+  return [
+    {
+      title: '위상각의 크기 |θ|',
+      formula: '|θ| = cos⁻¹(역률)',
+      calc: '|θ| = cos⁻¹(' + pf + ') ' + thetaEq + ' <strong>' + fmtDeg(r.thetaDeg) + '°</strong>',
+      note: r.sign === 0 ? '전압과 전류가 동상이므로 θ = 0°입니다.'
+        : (r.sign > 0 ? '지상: 전류가 전압보다 뒤지므로 부호를 붙이면 θ = ' : '진상: 전류가 전압보다 앞서므로 부호를 붙이면 θ = ') + thetaText(r)
+    },
+    {
+      title: '무효율 sin θ (크기)',
+      formula: 'sin θ = √(1 − cos²θ)',
+      calc: 'sin θ = √(1 − ' + pf + '²) ' + sinEq + ' <strong>' + sinText + '</strong>',
+      note: ''
+    },
+    { title: '피상전력 S' + kind, formula: 'S = ' + symVI, calc: line('S = ' + numVI, r.S, 'VA'), note: rootNote },
+    { title: '유효전력 P' + kind, formula: 'P = ' + symVI + ' · cos θ', calc: line('P = ' + numVI + ' × ' + pf, r.P, 'W'), note: '' },
+    { title: '무효전력 Q' + kind, formula: 'Q = ' + symVI + ' · sin θ', calc: line('|Q| = ' + numVI + ' × ' + sinText, absQ, 'var'), note: qNote },
+    {
+      title: '검산 (전력 삼각형)',
+      formula: 'S = √(P² + Q²)',
+      calc: line('√(' + fmtFactor(r.P, pqDigits) + '² + ' + fmtFactor(absQ, pqDigits) + '²)', checkS, 'VA'),
+      note: same ? '반올림 전 값으로 비교했으며, 위에서 구한 S = ' + fmtKilo(r.S) + ' kVA와 일치합니다.'
+        : '위에서 구한 S = ' + fmtKilo(r.S) + ' kVA와 차이가 있습니다.'
+    }
+  ];
+}
+
+function buildStepsHtml(input, r) {
+  return buildSteps(input, r).map((s) =>
+    '<li>' +
+      '<div class="step-title">' + s.title + '</div>' +
+      '<div class="step-formula math">' + s.formula + '</div>' +
+      '<div class="step-calc math">' + s.calc + '</div>' +
+      (s.note ? '<div class="step-note">' + s.note + '</div>' : '') +
+    '</li>'
+  ).join('');
+}
+
+/* =====================================================================
+ * 7. 전력 삼각형 (SVG)
+ *    표시 폭과 같은 크기로 그려 휴대폰에서도 글자가 작아지지 않게 하고,
+ *    숫자가 들어갈 자리가 없으면 기호(P, Q, S, θ)만 표시한다.
+ * ===================================================================== */
+
+const COLOR = { P: '#10275a', Q: '#0ea5e9', S: '#2563eb' };
+const SVG_FONT = "'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif";
+let drawnWidth = 0;
+
+// 글자 폭 측정 (canvas를 쓸 수 없으면 글자 수로 추정)
+const textWidth = (() => {
+  const ctx = document.createElement('canvas').getContext('2d');
+  return (text, size, bold) => {
+    if (!ctx) return text.length * size * 0.65;
+    ctx.font = (bold ? '700 ' : '400 ') + size + 'px ' + SVG_FONT;
+    return ctx.measureText(text).width;
+  };
+})();
+
+// 그림 크기: 좁은 화면은 높이도 줄인다
+function triangleSize(width) {
+  const W = Math.round(Math.min(540, Math.max(240, width || 420)));
+  return { W, H: W < 420 ? 280 : 320 };
+}
+
+function svgOpen(size, label) {
+  return '<svg viewBox="0 0 ' + size.W + ' ' + size.H + '" role="img" aria-label="' + label + '" ' +
+    'font-family="' + SVG_FONT + '" font-size="14">';
+}
+
+// 화살표 머리 정의
+function arrowDefs() {
+  return '<defs>' + ['P', 'Q', 'S'].map((key) =>
+    '<marker id="arr' + key + '" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" ' +
+    'viewBox="0 0 12 12" refX="9" refY="6" orient="auto"><path d="M0,1 L12,6 L0,11 Z" fill="' + COLOR[key] + '"/></marker>'
+  ).join('') + '</defs>';
+}
+
+// 선분 하나를 그린다. 충분히 길면 끝에 화살표를 붙이고, 화살촉이 꼭짓점에 오도록 선을 3px 줄인다.
+function segment(x1, y1, x2, y2, key) {
+  const len = Math.hypot(x2 - x1, y2 - y1);
+  if (len < 0.5) return '';
+  let ex = x2, ey = y2, marker = '';
+  if (len > 24) {
+    ex = x2 - (x2 - x1) / len * 3;
+    ey = y2 - (y2 - y1) / len * 3;
+    marker = ' marker-end="url(#arr' + key + ')"';
+  }
+  return '<line x1="' + x1.toFixed(1) + '" y1="' + y1.toFixed(1) + '" x2="' + ex.toFixed(1) + '" y2="' + ey.toFixed(1) +
+    '" stroke="' + COLOR[key] + '" stroke-width="3" stroke-linecap="round"' + marker + '/>';
+}
+
+// 글자 하나를 (x, y)에 배치한다. rot이 있으면 회전한다.
+function label(text, x, y, rot, fill, anchor, plain) {
+  return '<text transform="translate(' + x.toFixed(1) + ',' + y.toFixed(1) + ')' + (rot ? ' rotate(' + rot.toFixed(2) + ')' : '') +
+    '" text-anchor="' + (anchor || 'middle') + '"' + (plain ? ' font-size="13"' : ' font-weight="700"') + ' fill="' + fill + '">' + text + '</text>';
+}
+
+// 계산 전 안내용 빈 그림
+function buildEmptyTriangleSvg(width) {
+  const size = triangleSize(width);
+  const x1 = size.W * 0.18, x2 = size.W * 0.8, y1 = size.H * 0.8, y2 = size.H * 0.34;
+  return svgOpen(size, '전력 삼각형 (계산 전)') +
+    '<polygon points="' + [x1, y1, x2, y1, x2, y2].map((n) => n.toFixed(1)).join(' ') +
+    '" fill="none" stroke="#bae6fd" stroke-width="2" stroke-dasharray="6 6"/>' +
+    label('P', (x1 + x2) / 2, y1 + 24, 0, '#8aa0bd') +
+    label('Q', x2 + 18, (y1 + y2) / 2 + 5, 0, '#8aa0bd') +
+    label('S', (x1 + x2) / 2 - 12, (y1 + y2) / 2 - 8, 0, '#8aa0bd') +
+    label('계산 후 전력 삼각형이 표시됩니다', size.W / 2, 40, 0, '#586a86', 'middle', true) + '</svg>';
+}
+
+// 전력이 모두 0일 때: 삼각형 대신 원점의 한 점으로 표시
+function buildZeroTriangleSvg(r, width) {
+  const size = triangleSize(width);
+  const cx = size.W / 2, cy = size.H / 2 - 10;
+  const axis = (x1, y1, x2, y2) => '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 +
+    '" stroke="#bae6fd" stroke-width="1.5" stroke-dasharray="5 5"/>';
+  return svgOpen(size, '전력 삼각형: P, Q, S가 모두 0이므로 한 점으로 표시') +
+    axis(cx - 90, cy, cx + 90, cy) + axis(cx, cy - 80, cx, cy + 60) +
+    '<circle cx="' + cx + '" cy="' + cy + '" r="6" fill="' + COLOR.P + '"/>' +
+    label('P', cx + 102, cy + 5, 0, '#8aa0bd') + label('Q', cx, cy - 88, 0, '#8aa0bd') +
+    label('P = Q = S = 0', cx, cy + 88, 0, COLOR.P) +
+    label(r.state === 'noload' ? '무부하: 삼각형이 한 점이 됩니다' : '값이 너무 작아 0으로 처리했습니다', cx, cy + 110, 0, '#586a86', 'middle', true) +
+    '</svg>';
+}
+
+/**
+ * 전력 삼각형 SVG 생성
+ * - 밑변 P, 높이 Q, 빗변 S를 같은 축척으로 그려 실제 위상각이 그대로 보이게 한다.
+ * - 지상(θ > 0, Q > 0)은 위쪽, 진상(θ < 0, Q < 0)은 아래쪽으로 Q를 그린다.
+ * - 모양은 cos θ, sin θ로만 정해지므로 전력이 아무리 작아도 0으로 나누지 않는다.
+ */
+function buildTriangleSvg(r, width) {
+  if (r.S === 0) return buildZeroTriangleSvg(r, width);
+
+  const size = triangleSize(width);
+  const box = { left: 34, right: 44, top: 42, bottom: 42 }; // 글자가 들어갈 여백
+  const areaW = size.W - box.left - box.right, areaH = size.H - box.top - box.bottom;
+  const scale = Math.min(
+    r.cosTheta > 0 ? areaW / r.cosTheta : Infinity,
+    r.sinTheta > 0 ? areaH / r.sinTheta : Infinity
+  );
+  const px = r.cosTheta * scale;   // 밑변 길이(px)
+  const qy = r.sinTheta * scale;   // 높이(px)
+  const dir = r.sign < 0 ? 1 : -1; // 화면 y축 방향: 진상은 아래(+), 지상은 위(−)
+
+  // 그림을 영역 가운데에 배치
+  const ox = box.left + (areaW - px) / 2;
+  const oy = box.top + (areaH - dir * qy) / 2;
+  const ax = ox + px, ay = oy;             // P의 끝점
+  const bx = ax, by = oy + dir * qy;       // S의 끝점
+  const theta = r.thetaDeg * Math.PI / 180;
+  const f = (n) => n.toFixed(1);
+
+  let svg = svgOpen(size, '전력 삼각형: P ' + fmtKilo(r.P) + ' kW, Q ' + fmtKiloSigned(r.Q) + ' kvar, S ' +
+    fmtKilo(r.S) + ' kVA, 위상각 ' + fmtDegSigned(r.thetaSigned) + '도') + arrowDefs();
+
+  // 삼각형 내부 채움
+  svg += '<polygon points="' + f(ox) + ',' + f(oy) + ' ' + f(ax) + ',' + f(ay) + ' ' + f(bx) + ',' + f(by) +
+    '" fill="#38bdf8" fill-opacity="0.14"/>';
+
+  // 직각 표시
+  if (px >= 30 && qy >= 30) {
+    svg += '<path d="M' + f(ax - 12) + ',' + f(ay) + ' L' + f(ax - 12) + ',' + f(ay + dir * 12) + ' L' + f(ax) + ',' + f(ay + dir * 12) +
+      '" fill="none" stroke="#8aa0bd" stroke-width="1.5"/>';
+  }
+
+  // 위상각 호와 θ 글자: 삼각형 안쪽에 들어갈 때만 표시 (값은 아래 목록에도 항상 표시)
+  if (r.thetaDeg >= 1 && px >= 40) {
+    const rad = Math.min(44, px * 0.4);
+    svg += '<path d="M' + f(ox + rad) + ',' + f(oy) + ' A' + f(rad) + ',' + f(rad) + ' 0 0 ' + (dir > 0 ? 1 : 0) + ' ' +
+      f(ox + rad * Math.cos(theta)) + ',' + f(oy + dir * rad * Math.sin(theta)) + '" fill="none" stroke="#586a86" stroke-width="1.5"/>';
+    const dx = (rad + 9) * Math.cos(theta / 2), dy = (rad + 9) * Math.sin(theta / 2);
+    if (dy >= 9 && dx * Math.tan(theta) >= dy + 8) {
+      const fits = (t) => dx + textWidth(t, 13, false) <= px - 16;
+      const text = ['θ = ' + thetaText(r), 'θ'].find(fits);
+      if (text) svg += label(text, ox + dx, oy + dir * dy + 4.5, 0, '#586a86', 'start', true);
+    }
+  }
+
+  // 세 변 (P → Q → S 순서)
+  svg += segment(ox, oy, ax, ay, 'P');
+  svg += segment(ax, ay, bx, by, 'Q');
+  svg += segment(ox, oy, bx, by, 'S');
+  svg += '<circle cx="' + f(ox) + '" cy="' + f(oy) + '" r="3.5" fill="#10275a"/>';
+
+  // P 라벨: 밑변 바깥쪽, 그림 밖으로 나가지 않게 위치를 보정
+  let pText = 'P = ' + fmtKilo(r.P) + ' kW';
+  if (textWidth(pText, 14, true) > size.W - 16) pText = 'P';
+  const pHalf = textWidth(pText, 14, true) / 2;
+  const pX = Math.min(size.W - pHalf - 8, Math.max(pHalf + 8, ox + px / 2));
+  const pY = dir < 0 ? oy + 23 : oy - 12;
+  svg += label(pText, pX, pY, 0, COLOR.P);
+
+  // Q 라벨: 높이 변 오른쪽에 세로로. 길거나 P 라벨과 겹치면 기호만 표시
+  const qText = 'Q = ' + fmtKiloSigned(r.Q) + ' kvar';
+  const qHalf = textWidth(qText, 14, true) / 2;
+  const qX = bx + 22;
+  const qMid = Math.min(size.H - qHalf - 8, Math.max(qHalf + 8, (ay + by) / 2));
+  const hitP = pX + pHalf > qX - 16 && qMid + qHalf > pY - 16 && qMid - qHalf < pY + 8;
+  if (qHalf * 2 <= size.H - 16 && !hitP) svg += label(qText, qX, qMid, -90, '#0277b5');
+  else svg += label('Q', qX - 4, (ay + by) / 2 + 5, 0, '#0277b5');
+
+  // S 라벨: 빗변을 따라 바깥쪽에. 빗변보다 길면 기호만 표시
+  const len = Math.hypot(px, qy);
+  let sText = 'S = ' + fmtKilo(r.S) + ' kVA';
+  if (textWidth(sText, 14, true) > len - 16) sText = 'S';
+  const nx = -qy / len, ny = dir * px / len;   // 빗변의 바깥쪽 법선
+  const off = dir < 0 ? 9 : 20;
+  svg += label(sText, (ox + bx) / 2 + nx * off, (oy + by) / 2 + ny * off, dir * r.thetaDeg, COLOR.S);
+
+  return svg + '</svg>';
+}
+
+// 현재 화면 폭에 맞춰 삼각형을 다시 그린다
+function drawTriangle() {
+  const width = $('triangle').clientWidth;
+  drawnWidth = width;
+  $('triangle').innerHTML = last ? buildTriangleSvg(last.r, width) : buildEmptyTriangleSvg(width);
+}
+
+/* =====================================================================
+ * 8. 결과·공식 복사
+ * ===================================================================== */
+
+// 화면용 HTML을 일반 텍스트로 바꾼다 (V<sub>L</sub> → V_L)
+function toPlainText(html) {
+  return html.replace(/<sub>(.*?)<\/sub>/g, '_$1').replace(/<[^>]+>/g, '');
+}
+
+function buildCopyText(input, r) {
+  const lines = [
+    '[전기공학 전력 계산 결과]',
+    '조건: ' + describeInput(input).join(', '),
+    '',
+    '■ 계산 결과',
+    '유효전력 P = ' + fmtKilo(r.P) + ' kW',
+    '무효전력 Q = ' + fmtKiloSigned(r.Q) + ' kvar',
+    '피상전력 S = ' + fmtKilo(r.S) + ' kVA',
+    '위상각 θ = ' + thetaText(r) + (r.thetaDeg === null ? ' (무부하)' : ' (θ = 전압 위상 − 전류 위상)'),
+    describeLoad(input, r),
+    '',
+    '■ 적용 공식 및 계산 과정'
+  ];
+  buildSteps(input, r).forEach((s, i) => {
+    lines.push((i + 1) + '. ' + s.title, '   공식: ' + toPlainText(s.formula), '   계산: ' + toPlainText(s.calc));
+    if (s.note) lines.push('   참고: ' + toPlainText(s.note));
+  });
+  lines.push('', '※ 학습용 계산 결과입니다. 실제 설비의 설계·시공·안전 판단에는 사용할 수 없습니다.');
+  return lines.join('\n');
+}
+
+// 클립보드 API를 쓸 수 없는 환경을 위한 대체 방법
+function copyByTextarea(text) {
+  const area = document.createElement('textarea');
+  area.value = text;
+  area.setAttribute('readonly', '');
+  area.style.cssText = 'position:fixed;top:0;left:-9999px;font-size:16px';
+  document.body.appendChild(area);
+  area.select();
+  let ok = false;
+  try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+  area.remove();
+  return ok;
+}
+
+let copyTimer = 0;
+async function copyResult() {
+  if (!last) return;
+  const text = buildCopyText(last.input, last.r);
+  let ok = false;
+  try {
+    await navigator.clipboard.writeText(text);
+    ok = true;
+  } catch (e) {
+    ok = copyByTextarea(text);
+    $('copyBtn').focus();
+  }
+  $('copyBtn').textContent = ok ? '복사됨' : '복사 실패';
+  $('copyStatus').textContent = ok ? '계산 결과와 적용 공식을 복사했습니다.' : '복사하지 못했습니다. 브라우저의 클립보드 권한을 확인하세요.';
+  clearTimeout(copyTimer);
+  copyTimer = setTimeout(() => { $('copyBtn').textContent = '결과·공식 복사'; $('copyStatus').textContent = ''; }, 2500);
+}
+
+/* =====================================================================
+ * 9. 최근 계산 기록 (localStorage)
+ *    입력 조건과 시각만 저장하고, 결과는 불러올 때 다시 계산한다.
+ * ===================================================================== */
+
+const HISTORY_KEY = 'powerCalculator.history.v1';
+const HISTORY_MAX = 10;
+let historyItems = [];
+let storageOk = true;
+
+// 저장된 값이 손상되었거나 범위를 벗어나면 걸러 낸다
+function isValidEntry(e) {
+  const inRange = (n, min, max) => typeof n === 'number' && Number.isFinite(n) && n >= min && n <= max;
+  return Boolean(e) && (e.phase === 1 || e.phase === 3) && (e.pfType === 'lag' || e.pfType === 'lead') &&
+    inRange(e.voltage, 0, MAX_VALUE) && e.voltage > 0 && inRange(e.current, 0, MAX_VALUE) &&
+    inRange(e.pf, 0, 1) && inRange(e.time, 0, 8.64e15);
+}
+
+function loadHistory() {
+  try {
+    const data = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
+    historyItems = Array.isArray(data) ? data.filter(isValidEntry).slice(0, HISTORY_MAX) : [];
+  } catch (e) {
+    if (!(e instanceof SyntaxError)) storageOk = false; // 저장소 접근 차단
+    else historyItems = [];                             // 내용이 손상된 경우
+  }
+}
+
+function saveHistory() {
+  try {
+    localStorage.setItem(HISTORY_KEY, JSON.stringify(historyItems));
+    storageOk = true;
+  } catch (e) {
+    storageOk = false; // 저장할 수 없으면 현재 화면에서만 유지
+  }
+}
+
+function sameInput(a, b) {
+  return ['phase', 'voltage', 'current', 'pf', 'pfType'].every((key) => a[key] === b[key]);
+}
+
+// 새 계산을 맨 위에 추가한다. 같은 조건이 이미 있으면 위로 옮긴다.
+function addHistory(input) {
+  if (storageOk) loadHistory(); // 다른 탭에서 바뀐 내용을 먼저 반영
+  historyItems = [Object.assign({ time: Date.now() }, input)]
+    .concat(historyItems.filter((e) => !sameInput(e, input))).slice(0, HISTORY_MAX);
+  saveHistory();
+  renderHistory();
+}
+
+function renderHistory() {
+  const list = $('historyList');
+  list.innerHTML = historyItems.map((e, i) => {
+    const r = calculatePower(e);
+    const text = describeInput(e).join(' · ');
+    const time = new Date(e.time).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+    return '<li><button type="button" class="history-load" data-load="' + i + '" title="이 조건으로 다시 계산">' +
+      '<span class="history-cond">' + text + '</span>' +
+      '<span class="history-res">P ' + fmtKilo(r.P) + ' kW · Q ' + fmtKiloSigned(r.Q) + ' kvar</span>' +
+      '<span class="history-time">' + time + '</span></button>' +
+      '<button type="button" class="history-del" data-del="' + i + '" aria-label="기록 삭제: ' + text + '">삭제</button></li>';
+  }).join('');
+  $('historyEmpty').hidden = historyItems.length > 0;
+  $('historyClear').hidden = historyItems.length === 0;
+  $('historyWarn').hidden = storageOk;
+}
+
+/* =====================================================================
+ * 10. 전기기사 실기 대비 예제
+ *     실제 기출문제가 아니라 이 도구를 위해 새로 만든 연습 문제이다.
+ * ===================================================================== */
+
+const EXAMPLES = [
+  {
+    topic: '단상 전력',
+    question: '단상 220 V 회로에 15 A, 역률 0.85(지상)의 부하가 접속되어 있다. 유효전력[kW], 무효전력[kvar], 피상전력[kVA]을 구하시오.',
+    solution: [
+      'S = V · I = 220 × 15 = 3,300 VA',
+      'P = S · cos θ = 3,300 × 0.85 = 2,805 W',
+      'Q = S · sin θ = 3,300 × √(1 − 0.85²) ≈ 1,738.38 var'
+    ],
+    answer: 'P = 2.81 kW, Q = 1.74 kvar, S = 3.30 kVA',
+    input: { phase: 1, voltage: 220, current: 15, pf: 0.85, pfType: 'lag' }
+  },
+  {
+    topic: '삼상 전동기의 입력과 출력',
+    question: '선간전압 380 V, 선전류 25 A, 역률 0.85(지상), 효율 90 %로 운전 중인 3상 유도전동기의 입력[kW]과 출력[kW]을 구하시오.',
+    solution: [
+      '입력 P = √3 · V<sub>L</sub> · I<sub>L</sub> · cos θ = √3 × 380 × 25 × 0.85 ≈ 13,986.31 W',
+      '출력 P<sub>o</sub> = P · η = 13,986.31 × 0.9 ≈ 12,587.68 W'
+    ],
+    answer: '입력 13.99 kW, 출력 12.59 kW',
+    input: { phase: 3, voltage: 380, current: 25, pf: 0.85, pfType: 'lag' }
+  },
+  {
+    topic: '선전류 구하기',
+    question: '3상 380 V 전원에 소비전력 15 kW, 역률 0.8(지상)인 평형 부하를 접속하였다. 선전류[A]를 구하시오.',
+    solution: [
+      'P = √3 · V<sub>L</sub> · I<sub>L</sub> · cos θ 에서 I<sub>L</sub> = P ÷ (√3 · V<sub>L</sub> · cos θ)',
+      'I<sub>L</sub> = 15,000 ÷ (√3 × 380 × 0.8) ≈ 28.4877 A',
+      '확인: 28.4877 A를 계산기에 넣으면 P = 15.000 kW가 됩니다.'
+    ],
+    answer: '28.49 A',
+    input: { phase: 3, voltage: 380, current: 28.4877, pf: 0.8, pfType: 'lag' }
+  },
+  {
+    topic: '역률 개선용 콘덴서 용량',
+    question: '선간전압 380 V, 선전류 60 A, 역률 0.7(지상)인 3상 부하의 역률을 0.95로 개선하는 데 필요한 콘덴서 용량[kvar]을 구하시오.',
+    solution: [
+      'P = √3 × 380 × 60 × 0.7 ≈ 27,643.53 W ≈ 27.6435 kW',
+      'Q<sub>c</sub> = P · (tan θ<sub>1</sub> − tan θ<sub>2</sub>), tan θ = √(1 − cos²θ) ÷ cos θ',
+      'Q<sub>c</sub> = 27.6435 × (√(1 − 0.7²) ÷ 0.7 − √(1 − 0.95²) ÷ 0.95) ≈ 19.116 kvar'
+    ],
+    answer: '19.12 kvar',
+    input: { phase: 3, voltage: 380, current: 60, pf: 0.7, pfType: 'lag' }
+  },
+  {
+    topic: '진상 부하의 무효전력 부호',
+    question: '3상 380 V 모선에 접속한 전력용 콘덴서에 선전류 20 A가 흐른다. 손실을 무시할 때 무효전력[kvar]의 크기와 부호를 구하시오. (지상 무효전력을 +로 한다.)',
+    solution: [
+      '손실을 무시하면 cos θ = 0, |sin θ| = 1 (전류가 전압보다 90° 앞섬)',
+      '|Q| = √3 × 380 × 20 × 1 ≈ 13,163.59 var',
+      '진상(용량성)이므로 부호는 (−)'
+    ],
+    answer: 'Q = −13.16 kvar',
+    input: { phase: 3, voltage: 380, current: 20, pf: 0, pfType: 'lead' }
+  },
+  {
+    topic: '수전 설비의 피상전력',
+    question: '3상 22.9 kV로 수전하는 수용가의 선전류가 12 A, 역률이 0.9(지상)이다. 피상전력[kVA]과 유효전력[kW]을 구하고, 여유를 고려하지 않을 때 이 부하에 필요한 변압기 용량을 300, 500, 750 kVA 중에서 고르시오.',
+    solution: [
+      'S = √3 · V<sub>L</sub> · I<sub>L</sub> = √3 × 22,900 × 12 ≈ 475,967.56 VA',
+      'P = S · cos θ = 475.96756 × 0.9 ≈ 428.371 kW',
+      '475.97 kVA 이상인 가장 작은 용량은 500 kVA'
+    ],
+    answer: 'S = 475.97 kVA, P = 428.37 kW, 변압기 500 kVA',
+    input: { phase: 3, voltage: 22900, current: 12, pf: 0.9, pfType: 'lag' }
+  }
+];
+
+function renderExamples() {
+  $('exampleGrid').innerHTML = EXAMPLES.map((ex, i) =>
+    '<article class="example"><h3><span>예제 ' + (i + 1) + '</span>' + ex.topic + '</h3><p>' + ex.question + '</p>' +
+    '<details><summary>풀이와 답 보기</summary><ol class="math">' + ex.solution.map((s) => '<li>' + s + '</li>').join('') + '</ol>' +
+    '<p class="answer">답: ' + ex.answer + '</p></details>' +
+    '<button type="button" class="btn btn-ghost btn-small" data-example="' + i + '">계산기로 확인</button></article>'
+  ).join('');
+}
+
+/* =====================================================================
+ * 11. 자동 검산 (이론값과 계산값 비교)
+ * ===================================================================== */
+
+// 이론값은 프로그램과 별도로 구해 적어 둔 값 (W, var, VA, 부호 포함 °). theta가 null이면 정의되지 않음.
+const TEST_CASES = [
+  { name: '단상 220 V · 10 A · 역률 0.8 지상', input: { phase: 1, voltage: 220, current: 10, pf: 0.8, pfType: 'lag' },
+    expected: { P: 1760, Q: 1320, S: 2200, theta: 36.86989765 } },
+  { name: '삼상 380 V · 10 A · 역률 0.8 지상', input: { phase: 3, voltage: 380, current: 10, pf: 0.8, pfType: 'lag' },
+    expected: { P: 5265.434455, Q: 3949.075841, S: 6581.793069, theta: 36.86989765 } },
+  { name: '단상 220 V · 10 A · 역률 0.8 진상', input: { phase: 1, voltage: 220, current: 10, pf: 0.8, pfType: 'lead' },
+    expected: { P: 1760, Q: -1320, S: 2200, theta: -36.86989765 } },
+  { name: '삼상 380 V · 10 A · 역률 0.8 진상', input: { phase: 3, voltage: 380, current: 10, pf: 0.8, pfType: 'lead' },
+    expected: { P: 5265.434455, Q: -3949.075841, S: 6581.793069, theta: -36.86989765 } },
+  { name: '단상 220 V · 10 A · 역률 1', input: { phase: 1, voltage: 220, current: 10, pf: 1, pfType: 'lag' },
+    expected: { P: 2200, Q: 0, S: 2200, theta: 0 } },
+  { name: '삼상 380 V · 10 A · 역률 1', input: { phase: 3, voltage: 380, current: 10, pf: 1, pfType: 'lag' },
+    expected: { P: 6581.793069, Q: 0, S: 6581.793069, theta: 0 } },
+  { name: '단상 220 V · 10 A · 역률 0 지상', input: { phase: 1, voltage: 220, current: 10, pf: 0, pfType: 'lag' },
+    expected: { P: 0, Q: 2200, S: 2200, theta: 90 } },
+  { name: '삼상 380 V · 10 A · 역률 0 진상', input: { phase: 3, voltage: 380, current: 10, pf: 0, pfType: 'lead' },
+    expected: { P: 0, Q: -6581.793069, S: 6581.793069, theta: -90 } },
+  { name: '단상 220 V · 0 A (무부하)', input: { phase: 1, voltage: 220, current: 0, pf: 0.8, pfType: 'lag' },
+    expected: { P: 0, Q: 0, S: 0, theta: null } },
+  { name: '삼상 380 V · 0 A (무부하)', input: { phase: 3, voltage: 380, current: 0, pf: 0.8, pfType: 'lead' },
+    expected: { P: 0, Q: 0, S: 0, theta: null } },
+  { name: '단상 1 mV · 1 mA · 역률 0.6 진상 (작은 값)', input: { phase: 1, voltage: 0.001, current: 0.001, pf: 0.6, pfType: 'lead' },
+    expected: { P: 6e-7, Q: -8e-7, S: 1e-6, theta: -53.13010235 } },
+  { name: '삼상 10⁻²⁰⁰ V · 10⁻²⁰⁰ A (표현 한계 미만)', input: { phase: 3, voltage: 1e-200, current: 1e-200, pf: 0.8, pfType: 'lag' },
+    expected: { P: 0, Q: 0, S: 0, theta: 36.86989765 } }
+];
+
+function runSelfTest() {
+  let passed = 0;
+  $('testGrid').innerHTML = TEST_CASES.map((tc, index) => {
+    const r = calculatePower(tc.input);
+    const exp = tc.expected;
+    // 반올림한 표시값이 아니라 원래 값끼리 비교한다 (전력은 S 대비 10⁻⁹, 각도는 10⁻⁷도 이내)
+    const powerOk = (key) => Math.abs(r[key] - exp[key]) <= Math.abs(exp.S) * 1e-9;
+    const thetaOk = exp.theta === null ? r.thetaSigned === null
+      : r.thetaSigned !== null && Math.abs(r.thetaSigned - exp.theta) <= 1e-7;
+    const deg = (v) => (v === null ? '정의 안 됨' : fmtDegSigned(v));
+    const rows = [
+      ['유효전력 P (kW)', fmtKilo(exp.P), fmtKilo(r.P), powerOk('P')],
+      ['무효전력 Q (kvar)', fmtKiloSigned(exp.Q), fmtKiloSigned(r.Q), powerOk('Q')],
+      ['피상전력 S (kVA)', fmtKilo(exp.S), fmtKilo(r.S), powerOk('S')],
+      ['위상각 θ (°)', deg(exp.theta), deg(r.thetaSigned), thetaOk]
+    ];
+    // 풀이 과정과 삼각형에 잘못된 숫자가 섞이지 않았는지도 확인한다
+    const output = buildCopyText(tc.input, r) + buildTriangleSvg(r, 320);
+    rows.push(['표시 오류 (NaN 등)', '없음', /NaN|Infinity|undefined/.test(output) ? '있음' : '없음', !/NaN|Infinity|undefined/.test(output)]);
+
+    const pass = rows.every((row) => row[3]);
+    if (pass) passed += 1;
+    const body = rows.map((row) => '<tr><td>' + row[0] + '</td><td>' + row[1] + '</td><td>' + row[2] +
+      '</td><td class="' + (row[3] ? 'pass">일치' : 'fail">불일치') + '</td></tr>').join('');
+    return '<details class="test-case"' + (index < 2 || !pass ? ' open' : '') + '><summary><span>' + (index + 1) + '. ' + tc.name + '</span>' +
+      '<span class="' + (pass ? 'pass">통과' : 'fail">실패') + '</span></summary>' +
+      '<table><thead><tr><th>항목</th><th>이론값</th><th>계산값</th><th>판정</th></tr></thead><tbody>' + body + '</tbody></table>' +
+      '<div class="test-action"><button type="button" class="btn btn-ghost btn-small" data-case="' + index + '">입력에 불러오기</button></div></details>';
+  }).join('');
+
+  const all = passed === TEST_CASES.length;
+  $('testSummary').innerHTML = '<span class="' + (all ? 'pass">검산 통과' : 'fail">검산 실패') + '</span> — ' +
+    TEST_CASES.length + '개 사례 중 ' + passed + '개가 이론값과 일치합니다. ' +
+    '표의 숫자는 반올림해 표시하지만 판정은 반올림 전 값으로 합니다. (페이지를 열 때마다 자동으로 다시 확인합니다)';
+}
+
+/* =====================================================================
+ * 12. 동작 연결
+ * ===================================================================== */
+
+// 입력값을 폼에 채운다 (예제 · 기록 불러오기 · 주소창 매개변수에서 사용)
+function fillForm(values) {
+  form.phase.value = String(values.phase) === '3' ? '3' : '1';
+  form.pfType.value = values.pfType === 'lead' ? 'lead' : 'lag';
+  fields.voltage.input.value = values.voltage;
+  fields.current.input.value = values.current;
+  fields.pf.input.value = values.pf;
+  updatePhaseUI();
+}
+
+// 검사 → 계산 → 표시. byUser가 true이면 기록에 남기고, 결과가 화면 밖이면 그 위치로 이동한다.
+function runCalculation(byUser) {
+  const checked = validateForm();
+  if (!checked.ok) return;
+  renderResult(checked.input, calculatePower(checked.input));
+  if (!byUser) return;
+  addHistory(checked.input);
+  const top = $('resultPanel').getBoundingClientRect().top;
+  if (window.matchMedia('(max-width: 959px)').matches || top < 0) {
+    $('resultPanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+}
+
+form.addEventListener('submit', (event) => {
+  event.preventDefault();
+  runCalculation(true);
+});
+
+$('resetBtn').addEventListener('click', () => {
+  form.reset();
+  clearErrors();
+  clearResult();
+  updatePhaseUI();
+  fields.voltage.input.focus();
+});
+
+// 입력이 바뀌면 해당 칸의 오류 표시를 지우고, 기존 결과가 이전 조건임을 알린다
+form.addEventListener('input', (event) => {
+  const name = event.target.name;
+  if (fields[name]) setError(name, '');
+  if (name === 'phase') updatePhaseUI();
+  markStale();
+});
+
+$('copyBtn').addEventListener('click', copyResult);
+
+// 검증 사례와 실기 예제의 불러오기 버튼
+$('testGrid').addEventListener('click', (event) => {
+  const button = event.target.closest('button[data-case]');
+  if (!button) return;
+  fillForm(TEST_CASES[Number(button.dataset.case)].input);
+  runCalculation(true);
+});
+$('exampleGrid').addEventListener('click', (event) => {
+  const button = event.target.closest('button[data-example]');
+  if (!button) return;
+  fillForm(EXAMPLES[Number(button.dataset.example)].input);
+  runCalculation(true);
+});
+
+// 계산 기록: 불러오기 / 한 건 삭제 / 전체 삭제
+$('historyList').addEventListener('click', (event) => {
+  const load = event.target.closest('button[data-load]');
+  const del = event.target.closest('button[data-del]');
+  if (load) {
+    fillForm(historyItems[Number(load.dataset.load)]);
+    runCalculation(true);
+  } else if (del) {
+    const index = Number(del.dataset.del);
+    historyItems.splice(index, 1);
+    saveHistory();
+    renderHistory();
+    const next = $('historyList').querySelectorAll('.history-del')[Math.min(index, historyItems.length - 1)];
+    if (next) next.focus();
+  }
+});
+$('historyClear').addEventListener('click', () => {
+  if (!window.confirm('최근 계산 기록을 모두 삭제할까요?')) return;
+  historyItems = [];
+  saveHistory();
+  renderHistory();
+});
+// 다른 탭에서 기록이 바뀌면 함께 갱신
+window.addEventListener('storage', (event) => {
+  if (event.key !== HISTORY_KEY && event.key !== null) return;
+  loadHistory();
+  renderHistory();
+});
+
+/* 주소창 매개변수로 바로 계산하기 (기록에는 남기지 않음)
+ * 예: power-calculator.html?phase=3&v=380&i=10&pf=0.8&type=lag */
+function loadFromQuery() {
+  const q = new URLSearchParams(window.location.search);
+  if (!q.has('v') && !q.has('i') && !q.has('pf')) return;
+  fillForm({
+    phase: q.get('phase') === '3' ? 3 : 1,
+    pfType: q.get('type') === 'lead' ? 'lead' : 'lag',
+    voltage: q.get('v') || '',
+    current: q.get('i') || '',
+    pf: q.get('pf') || ''
+  });
+  runCalculation(false);
+}
+
+// 초기 화면 구성
+updatePhaseUI();
+clearResult();
+renderExamples();
+loadHistory();
+renderHistory();
+runSelfTest();
+loadFromQuery();
+
+// 화면 폭이 바뀌면(회전, 창 크기 조절) 삼각형을 새 폭에 맞춰 다시 그린다
+window.addEventListener('resize', () => {
+  if ($('triangle').clientWidth !== drawnWidth) drawTriangle();
+});
+</script>
+</body>
+</html>
